@@ -1,0 +1,420 @@
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0a; }
+  #app {
+    min-height: 600px;
+    background: #0d0d0f;
+    color: #f0ece4;
+    font-family: var(--font-sans);
+    overflow: hidden;
+    position: relative;
+  }
+  .scene { 
+    display: none; 
+    min-height: 600px; 
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 32px;
+    animation: fadeIn 1s ease;
+    position: relative;
+  }
+  .scene.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes flicker { 0%,100%{opacity:1;transform:scaleY(1) scaleX(1)} 25%{opacity:.8;transform:scaleY(.92) scaleX(1.05)} 50%{opacity:.9;transform:scaleY(1.08) scaleX(.95)} 75%{opacity:.85;transform:scaleY(.95) scaleX(1.03)} }
+  @keyframes floatUp { 0%{transform:translateY(0);opacity:1} 100%{transform:translateY(-60px);opacity:0} }
+  @keyframes confettiFall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(620px) rotate(720deg);opacity:0} }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.04)} }
+  @keyframes slideIn { from{opacity:0;transform:translateX(40px)} to{opacity:1;transform:translateX(0)} }
+  @keyframes popIn { from{opacity:0;transform:scale(.7)} to{opacity:1;transform:scale(1)} }
+  @keyframes glow { 0%,100%{text-shadow:0 0 8px rgba(255,200,80,.3)} 50%{text-shadow:0 0 24px rgba(255,200,80,.8)} }
+
+  .muted { color: #6b6760; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  .headline { font-size: 26px; font-weight: 500; line-height: 1.4; text-align: center; color: #f0ece4; max-width: 400px; }
+  .sub { font-size: 15px; color: #9a958e; text-align: center; max-width: 340px; line-height: 1.7; margin-top: 12px; }
+  .btn {
+    margin-top: 28px;
+    padding: 12px 32px;
+    background: transparent;
+    border: 0.5px solid rgba(240,236,228,.3);
+    border-radius: 100px;
+    color: #f0ece4;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all .3s;
+    letter-spacing: .04em;
+  }
+  .btn:hover { background: rgba(240,236,228,.08); border-color: rgba(240,236,228,.6); transform: scale(1.02); }
+  .btn.primary { background: rgba(255,196,64,.12); border-color: rgba(255,196,64,.5); color: #ffc440; }
+  .btn.primary:hover { background: rgba(255,196,64,.22); }
+
+  /* Scene 1 - Landing */
+  .stars { position: absolute; inset: 0; pointer-events: none; }
+  .star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: pulse 3s infinite; }
+
+  /* Scene 2 - Unlock */
+  .unlock-input {
+    margin-top: 20px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(240,236,228,.25);
+    color: #f0ece4;
+    font-size: 24px;
+    text-align: center;
+    width: 220px;
+    padding: 8px;
+    outline: none;
+    letter-spacing: .2em;
+    font-family: var(--font-sans);
+    transition: border-color .3s;
+  }
+  .unlock-input:focus { border-color: rgba(255,196,64,.6); }
+  .unlock-hint { font-size: 12px; color: #6b6760; margin-top: 8px; }
+  .unlock-error { font-size: 13px; color: #d85a30; margin-top: 8px; animation: slideIn .3s ease; }
+
+  /* Scene 3 - Memory */
+  .memory-track { width: 100%; max-width: 400px; }
+  .memory-card {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    animation: slideIn .5s ease;
+  }
+  .memory-card.active { display: flex; }
+  .photo-frame {
+    width: 240px;
+    height: 200px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 64px;
+    position: relative;
+    overflow: hidden;
+  }
+  .photo-caption { font-size: 15px; color: #c8c3bb; text-align: center; font-style: italic; max-width: 300px; line-height: 1.6; }
+  .photo-date { font-size: 12px; color: #6b6760; }
+  .memory-nav { display: flex; gap: 8px; margin-top: 8px; }
+  .mem-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(240,236,228,.25); transition: background .3s; cursor: pointer; }
+  .mem-dot.active { background: rgba(255,196,64,.7); }
+  .mem-progress { font-size: 12px; color: #6b6760; margin-bottom: 8px; }
+
+  /* Scene 4 - Cake */
+  .cake-container { position: relative; margin: 16px 0; }
+  .cake {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    position: relative;
+  }
+  .cake-layer {
+    border-radius: 6px;
+    position: relative;
+    opacity: 0;
+    transition: opacity .6s, transform .6s;
+    transform: translateY(20px);
+  }
+  .cake-layer.show { opacity: 1; transform: translateY(0); }
+  .layer-top { width: 110px; height: 36px; background: linear-gradient(135deg, #f4b8c1, #f08090); border-radius: 6px 6px 0 0; }
+  .layer-mid { width: 150px; height: 42px; background: linear-gradient(135deg, #f9c5a0, #f0a070); }
+  .layer-bot { width: 190px; height: 48px; background: linear-gradient(135deg, #f4e0a8, #e8c870); border-radius: 0 0 8px 8px; }
+  .frosting { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+  .frost-drop { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.85); }
+  .candles-row { display: flex; gap: 12px; margin-bottom: -2px; }
+  .candle-wrap { display: flex; flex-direction: column; align-items: center; opacity: 0; transform: translateY(10px); transition: all .5s; }
+  .candle-wrap.show { opacity: 1; transform: translateY(0); }
+  .candle { width: 8px; height: 26px; border-radius: 2px; }
+  .candle-1 { background: linear-gradient(to bottom, #ff9eb5, #ff6b8a); }
+  .candle-2 { background: linear-gradient(to bottom, #9eb5ff, #6b8aff); }
+  .candle-3 { background: linear-gradient(to bottom, #9effd2, #6bffb5); }
+  .flame {
+    width: 10px;
+    height: 16px;
+    background: radial-gradient(ellipse at 50% 70%, #fff176, #ffb300, #ff6d00);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    margin-bottom: -2px;
+    animation: flicker 1.5s infinite;
+    transform-origin: bottom center;
+    transition: opacity .5s;
+  }
+  .flame.out { opacity: 0; animation: none; }
+  .smoke { 
+    width: 2px; height: 12px;
+    background: rgba(200,200,200,.5);
+    border-radius: 2px;
+    margin-bottom: -2px;
+    display: none;
+    animation: floatUp 1.5s ease-out forwards;
+  }
+  .smoke.show { display: block; }
+  .blow-btn {
+    margin-top: 20px;
+    padding: 11px 28px;
+    background: rgba(255,196,64,.15);
+    border: 0.5px solid rgba(255,196,64,.45);
+    border-radius: 100px;
+    color: #ffc440;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .3s;
+    animation: pulse 2s infinite;
+  }
+  .blow-btn:hover { background: rgba(255,196,64,.28); }
+  .confetti-piece {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 1px;
+    animation: confettiFall linear forwards;
+    pointer-events: none;
+  }
+
+  /* Scene 5 - Message */
+  .message-box {
+    background: rgba(255,196,64,.06);
+    border: 0.5px solid rgba(255,196,64,.2);
+    border-radius: 16px;
+    padding: 28px 32px;
+    max-width: 380px;
+    position: relative;
+  }
+  .message-text {
+    font-size: 16px;
+    line-height: 1.8;
+    color: #e8e4dc;
+    text-align: center;
+  }
+  .message-sign { font-size: 14px; color: #9a958e; margin-top: 16px; text-align: right; font-style: italic; }
+  .ending-glow { font-size: 32px; animation: glow 2s infinite; margin-bottom: 12px; }
+  .replay-row { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; justify-content: center; }
+</style>
+
+<div id="app">
+  <div class="stars" id="stars"></div>
+
+  <!-- Scene 1: Landing -->
+  <div class="scene active" id="s1">
+    <p class="muted" style="margin-bottom:20px;letter-spacing:.15em;">untuk seseorang spesial</p>
+    <h1 class="headline">Aku punya sesuatu buat kamu…</h1>
+    <p class="sub">tapi jangan buru-buru.<br>ini butuh sedikit waktu.</p>
+    <button class="btn primary" onclick="goTo(2)" style="margin-top:36px;">Mulai →</button>
+  </div>
+
+  <!-- Scene 2: Unlock -->
+  <div class="scene" id="s2">
+    <p class="muted" style="margin-bottom:20px;">sebelum kita mulai</p>
+    <h2 class="headline" style="font-size:20px;">Masukkan tanggal spesial kamu</h2>
+    <p class="sub" style="font-size:13px;margin-top:8px;">format: DD/MM/YYYY</p>
+    <input class="unlock-input" id="dateInput" placeholder="- - / - - / - - - -" maxlength="10" oninput="formatDate(this)" />
+    <p class="unlock-hint">ini bukan ujian — aku hanya ingin kamu ingat</p>
+    <div id="unlockError" class="unlock-error" style="display:none">hmm, coba ingat lagi...</div>
+    <button class="btn" onclick="checkDate()" style="margin-top:20px;">Lanjut</button>
+    <button class="btn" onclick="goTo(3)" style="margin-top:8px;font-size:12px;opacity:.4;padding:8px 20px;">lewati</button>
+  </div>
+
+  <!-- Scene 3: Memories -->
+  <div class="scene" id="s3">
+    <p class="muted" style="margin-bottom:8px;">Selamat Ulang Tahun</p>
+    <div class="memory-track">
+      <div style="text-align:center;margin-bottom:16px;">
+        <span class="mem-progress" id="memProgress">1 / 4</span>
+      </div>
+      
+      <div class="memory-card active" id="mem0">
+        <img src="foto1.jpeg" class="photo-frame" style="object-fit: cover; height: 200px; border-radius: 12px;">
+        <p class="photo-caption">"Ini foto pap muka pertama yang kamu kirim ke aku."</p>
+        <p class="photo-date">foto pertama terbaik</p>
+      </div>
+      <div class="memory-card" id="mem1">
+         <img src="foto2.jpeg" class="photo-frame" style="object-fit: cover; height: 200px; border-radius: 12px;">
+        <p class="photo-caption">"Ini waktu kamu cosplay Miku, waifu ku."</p>
+        <p class="photo-date">Awal Perasaan ku</p>
+      </div>
+      <div class="memory-card" id="mem2">
+         <img src="foto3.jpeg" class="photo-frame" style="object-fit: cover; height: 200px; border-radius: 12px;">
+        <p class="photo-caption">"Kamu bilang kamu tuh kurang buat aku, tapi kamu udah lebih dari cukup."</p>
+        <p class="photo-date">Kesayangan Ku</p>
+      </div>
+      <div class="memory-card" id="mem3">
+         <img src="foto4.jpeg" class="photo-frame" style="object-fit: cover; height: 200px; border-radius: 12px;">
+        <p class="photo-caption">"Dan ini hari ini — ulang tahunmu. Aku seneng kamu bisa bahagia, sekarang."</p>
+        <p class="photo-date">hari ini</p>
+      </div>
+
+      <div class="memory-nav" style="justify-content:center;margin-top:16px;">
+        <div class="mem-dot active" onclick="goMem(0)" id="dot0"></div>
+        <div class="mem-dot" onclick="goMem(1)" id="dot1"></div>
+        <div class="mem-dot" onclick="goMem(2)" id="dot2"></div>
+        <div class="mem-dot" onclick="goMem(3)" id="dot3"></div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;">
+        <button class="btn" onclick="prevMem()" id="prevBtn" style="padding:8px 20px;font-size:13px;">←</button>
+        <button class="btn" onclick="nextMemOrCake()" id="nextMemBtn" style="padding:8px 20px;font-size:13px;">Berikutnya →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 4: Cake -->
+  <div class="scene" id="s4">
+    <p class="muted" style="margin-bottom:16px;">sekarang saatnya</p>
+    <h2 class="headline" style="font-size:22px;margin-bottom:4px;">Selamat Ulang Tahun</h2>
+    <p class="sub" style="font-size:14px;margin-top:4px;margin-bottom:20px;">Tiup lilinnya… buat satu harapan</p>
+    <div class="cake-container" id="cakeArea">
+      <div class="cake">
+        <div class="candles-row" id="candlesRow">
+          <div class="candle-wrap" id="cw0"><div class="flame" id="f0"></div><div class="smoke" id="sm0"></div><div class="candle candle-1"></div></div>
+          <div class="candle-wrap" id="cw1"><div class="flame" id="f1"></div><div class="smoke" id="sm1"></div><div class="candle candle-2"></div></div>
+          <div class="candle-wrap" id="cw2"><div class="flame" id="f2"></div><div class="smoke" id="sm2"></div><div class="candle candle-3"></div></div>
+        </div>
+        <div class="cake-layer layer-top" id="cl0">
+          <div class="frosting"><div class="frost-drop"></div><div class="frost-drop"></div><div class="frost-drop"></div></div>
+        </div>
+        <div class="cake-layer layer-mid" id="cl1">
+          <div class="frosting"><div class="frost-drop"></div><div class="frost-drop"></div><div class="frost-drop"></div><div class="frost-drop"></div></div>
+        </div>
+        <div class="cake-layer layer-bot" id="cl2">
+          <div class="frosting"><div class="frost-drop"></div><div class="frost-drop"></div><div class="frost-drop"></div><div class="frost-drop"></div><div class="frost-drop"></div></div>
+        </div>
+      </div>
+    </div>
+    <div id="candlesBtnArea">
+      <button class="blow-btn" onclick="blowCandles()" id="blowBtn">Tiup Lilin 🌬️</button>
+    </div>
+    <p id="blowMsg" style="display:none;font-size:14px;color:#9a958e;margin-top:12px;text-align:center;animation:fadeIn .8s ease;">Harapanmu sudah didengar ✨</p>
+    <button class="btn" id="toMsgBtn" onclick="goTo(5)" style="display:none;margin-top:16px;">Baca pesanku →</button>
+  </div>
+
+  <!-- Scene 5: Message -->
+  <div class="scene" id="s5">
+    <div class="ending-glow">🌸</div>
+    <div class="message-box">
+      <p class="message-text">
+        Selamat ulang tahun.<br><br>
+        Aku nggak jago bikin kata-kata manis, tapi aku tahu satu hal,<br>
+        kamu itu salah satu hal paling baik yang pernah datang ke hidupku.<br>
+        Dari semua hal random yang terjadi, ketemu kamu bukan kebetulan yang aku anggap biasa.<br><br>
+        Semoga tahun ini nggak cuma nambah umur, tapi juga hal-hal yang bikin kamu lebih tenang, lebih kuat, dan lebih bahagia.<br>
+        Karena kamu layak dapat itu, setiap hari, dan kalau boleh jujur, aku harap aku masih ada di bagian itu.
+      </p>
+      <p class="message-sign">— dengan tulus, selalu</p>
+    </div>
+    <div class="replay-row">
+      <button class="btn" onclick="goTo(1)" style="font-size:13px;padding:9px 20px;">↺ Putar ulang</button>
+      <button class="btn primary" onclick="showEaster()" style="font-size:13px;padding:9px 20px;" id="easterBtn">🔍 Ada lagi?</button>
+    </div>
+    <div id="easterMsg" style="display:none;margin-top:20px;text-align:center;animation:fadeIn 1s ease;">
+      <p style="font-size:13px;color:#6b6760;font-style:italic;max-width:300px;line-height:1.7;">"Di suatu hari nanti kita bakal ketawa inget ini.<br>Dan aku pasti nepatin itu, dan juga MAAF."</p>
+      <p style="font-size:11px;color:#4a4744;margin-top:8px;">— easter egg ditemukan 🗝️</p>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentScene = 1;
+let currentMem = 0;
+const totalMem = 4;
+
+function initStars() {
+  const s = document.getElementById('stars');
+  for (let i = 0; i < 55; i++) {
+    const d = document.createElement('div');
+    d.className = 'star';
+    d.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;opacity:${Math.random()*.6+.1};animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*3}s`;
+    s.appendChild(d);
+  }
+}
+
+function goTo(n) {
+  document.querySelectorAll('.scene').forEach(e => e.classList.remove('active'));
+  document.getElementById('s'+n).classList.add('active');
+  currentScene = n;
+  if (n === 4) startCakeAnimation();
+  if (n === 3) { currentMem = 0; showMem(0); }
+}
+
+function formatDate(el) {
+  let v = el.value.replace(/\D/g,'');
+  if (v.length > 2) v = v.slice(0,2)+'/'+v.slice(2);
+  if (v.length > 5) v = v.slice(0,5)+'/'+v.slice(5,9);
+  el.value = v;
+}
+
+function checkDate() {
+  const v = document.getElementById('dateInput').value;
+  const err = document.getElementById('unlockError');
+  if (v.length >= 8) { err.style.display='none'; goTo(3); }
+  else { err.style.display='block'; setTimeout(()=>err.style.display='none',2500); }
+}
+
+function showMem(i) {
+  document.querySelectorAll('.memory-card').forEach((c,idx)=>{
+    c.classList.toggle('active', idx===i);
+  });
+  document.querySelectorAll('.mem-dot').forEach((d,idx)=>{
+    d.classList.toggle('active', idx===i);
+  });
+  document.getElementById('memProgress').textContent = (i+1)+' / '+totalMem;
+  document.getElementById('prevBtn').style.opacity = i===0?'0.3':'1';
+  const nb = document.getElementById('nextMemBtn');
+  nb.textContent = i===totalMem-1 ? 'Ke kejutan ✨' : 'Berikutnya →';
+}
+
+function goMem(i) { currentMem=i; showMem(i); }
+function prevMem() { if(currentMem>0){currentMem--;showMem(currentMem);} }
+function nextMemOrCake() {
+  if (currentMem < totalMem-1) { currentMem++; showMem(currentMem); }
+  else goTo(4);
+}
+
+function startCakeAnimation() {
+  const layers = ['cl2','cl1','cl0'];
+  const candles = ['cw0','cw1','cw2'];
+  layers.forEach((id,i) => setTimeout(()=>document.getElementById(id).classList.add('show'), i*300+200));
+  candles.forEach((id,i) => setTimeout(()=>document.getElementById(id).classList.add('show'), i*250+1100));
+}
+
+function blowCandles() {
+  const btn = document.getElementById('blowBtn');
+  btn.disabled = true;
+  btn.style.opacity = '.4';
+  btn.style.animation = 'none';
+  
+  ['f0','f1','f2'].forEach((id,i) => {
+    setTimeout(()=>{
+      document.getElementById(id).classList.add('out');
+      document.getElementById('sm'+i).classList.add('show');
+    }, i*200);
+  });
+
+  spawnConfetti();
+  
+  setTimeout(()=>{
+    document.getElementById('blowMsg').style.display='block';
+    document.getElementById('toMsgBtn').style.display='block';
+    btn.style.display='none';
+  }, 900);
+}
+
+function spawnConfetti() {
+  const colors = ['#ffc440','#ff6b8a','#9eb5ff','#9effd2','#ffb347','#ff9eb5'];
+  const area = document.getElementById('cakeArea');
+  for (let i=0;i<36;i++){
+    const c = document.createElement('div');
+    c.className = 'confetti-piece';
+    c.style.cssText = `left:${20+Math.random()*60}%;top:0;background:${colors[Math.floor(Math.random()*colors.length)]};animation-duration:${1+Math.random()*1.5}s;animation-delay:${Math.random()*.6}s;transform:rotate(${Math.random()*360}deg);border-radius:${Math.random()>.5?'50%':'2px'}`;
+    area.appendChild(c);
+    setTimeout(()=>c.remove(), 2500);
+  }
+}
+
+function showEaster() {
+  const m = document.getElementById('easterMsg');
+  const b = document.getElementById('easterBtn');
+  m.style.display='block';
+  b.style.display='none';
+}
+
+initStars();
+</script>
